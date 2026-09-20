@@ -336,7 +336,7 @@
             <view class="draw-loading" wx:if="{{drawModelsLoading}}">加载模型中...</view>
             <block wx:else>
               <view class="draw-load-fail" wx:if="{{drawModelsError}}">
-                <text>在线列表同步失败，当前为内置模型</text>
+                <text>在线列表同步失败，当前为推荐列表</text>
                 <text class="draw-retry" bindtap="retryDrawModels">重试</text>
               </view>
               <view class="draw-current-model" bindtap="toggleDrawModelList">
@@ -344,7 +344,7 @@
                 <text class="draw-current-model-arrow">{{showDrawModelList ? '▴' : '更换 ▾'}}</text>
               </view>
               <view class="draw-model-list" wx:if="{{showDrawModelList}}">
-                <view class="draw-model-group-title">推荐</view>
+                <view class="draw-model-group-title">推荐（可增删）</view>
                 <view
                   wx:for="{{drawRecommendModels}}"
                   wx:key="id"
@@ -352,7 +352,10 @@
                   bindtap="selectDrawModel"
                   data-key="{{item.id}}"
                   data-name="{{item.name}}"
-                >{{item.name}}</view>
+                >
+                  <text class="draw-model-item-name">{{item.name}}</text>
+                  <text class="draw-model-item-del" catchtap="removeDrawRecommend" data-key="{{item.id}}">✕</text>
+                </view>
                 <view class="draw-model-group-title draw-more-toggle" bindtap="toggleDrawMoreModels" wx:if="{{drawMoreModels.length > 0}}">
                   更多模型（{{drawMoreModels.length}}）{{showDrawMoreModels ? '▴' : '▾'}}
                 </view>
@@ -364,7 +367,10 @@
                     bindtap="selectDrawModel"
                     data-key="{{item.id}}"
                     data-name="{{item.name}}"
-                  >{{item.name}}</view>
+                  >
+                    <text class="draw-model-item-name">{{item.name}}</text>
+                    <text class="draw-model-item-add" catchtap="addDrawRecommend" data-key="{{item.id}}" data-name="{{item.name}}">＋推荐</text>
+                  </view>
                 </block>
               </view>
             </block>

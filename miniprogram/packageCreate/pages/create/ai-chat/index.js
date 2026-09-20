@@ -89,17 +89,14 @@ function buildEffortOptions(keys) {
   }
   return options
 }
-// 图片生成推荐模型（按此顺序展示，其余收进"更多模型"）
-var RECOMMENDED_IMAGE_MODELS = [
-  'openai/gpt-image-2',
-  'google/gemini-2.5-flash-image',
-  'google/gemini-3.1-flash-image',
-  'openai/gpt-image-1',
-  'bytedance-seed/seedream-4.5',
-  'qwen/qwen-image-3-pro',
-  'black-forest-labs/flux.2-pro',
-  'x-ai/grok-imagine-image-2.0'
-]
+// 图片生成推荐模型（动态：默认推荐 - 用户删除 + 用户添加，与对话预设同机制）
+// 默认顺序见 ai-manager.getDefaultImageModels，用户增删存于配置，实时合并
+function getRecommendedImageModels() {
+  if (aiManager.getMergedImageModels) {
+    return aiManager.getMergedImageModels('openrouter')
+  }
+  return []
+}
 
 Page({
   data: {
@@ -1195,7 +1192,7 @@ Page({
     this.setData({ showDrawModal: false })
   },
 
-  // 加载图片生成模型列表
+  // 加载图片生成模型列表（推荐顺序动态合并用户增删）
   loadDrawModels: function(forceRefresh) {
     var that = this
     var cached = this.data.drawModels
@@ -1206,65 +1203,137 @@ Page({
       var list = (data.models || []).map(function(m) {
         return { id: m.id, name: m.name }
       })
-      // 分组：推荐模型按常量顺序展示，其余收进"更多模型"
-      var recommendIds = {}
-      for (var k = 0; k < RECOMMENDED_IMAGE_MODELS.length; k++) {
-        recommendIds[RECOMMENDED_IMAGE_MODELS[k]] = true
-      }
-      var recommendModels = []
-      var moreModels = []
-      for (var i = 0; i < list.length; i++) {
-        if (recommendIds[list[i].id]) {
-          recommendModels.push(list[i])
-        } else {
-          moreModels.push(list[i])
-        }
-      }
-      // 推荐分组按常量顺序排序
-      recommendModels.sort(function(a, b) {
-        return RECOMMENDED_IMAGE_MODELS.indexOf(a.id) - RECOMMENDED_IMAGE_MODELS.indexOf(b.id)
-      })
-      // 默认选中：已选中的保留，否则优先 gpt-image-2，再否则推荐第一个
-      var defaultKey = that.data.drawModelKey
-      if (!defaultKey) {
-        for (var m = 0; m < recommendModels.length; m++) {
-          if (recommendModels[m].id === 'openai/gpt-image-2') {
-            defaultKey = recommendModels[m].id
-            break
-          }
-        }
-        if (!defaultKey && recommendModels.length > 0) defaultKey = recommendModels[0].id
-        if (!defaultKey && list.length > 0) defaultKey = list[0].id
-      }
-      var defaultName = ''
-      for (var j = 0; j < list.length; j++) {
-        if (list[j].id === defaultKey) { defaultName = list[j].name; break }
-      }
-      that.setData({
-        drawModels: list,
-        drawRecommendModels: recommendModels,
-        drawMoreModels: moreModels,
-        drawModelsLoading: false,
-        drawModelKey: defaultKey,
-        drawModelName: defaultName
-      })
+      that.applyDrawModels(list, false)
     }).catch(function(err) {
       console.error('获取图片模型失败:', err)
-      // 降级：用内置推荐常量保证画画功能可用（name 用 id 展示）
-      var fallback = RECOMMENDED_IMAGE_MODELS.map(function(id) {
-        return { id: id, name: id }
+      // 降级：用合并后的推荐（默认推荐 - 删除 + 自定义）保证画画功能可用
+      var fallback = getRecommendedImageModels().map(function(m) {
+        return { id: m.key, name: m.name || m.key }
       })
-      var fallbackKey = that.data.drawModelKey || 'openai/gpt-image-2'
-      that.setData({
-        drawModels: fallback,
-        drawRecommendModels: fallback,
-        drawMoreModels: [],
-        drawModelsLoading: false,
-        drawModelsError: true,
-        drawModelKey: fallbackKey,
-        drawModelName: fallbackKey
-      })
-      wx.showToast({ title: '模型列表同步失败，已用内置列表', icon: 'none' })
+      that.applyDrawModels(fallback, true)
+      wx.showToast({ title: '模型列表同步失败，已用推荐列表', icon: 'none' })
+    })
+  },
+
+  // 按合并推荐顺序分组：推荐组按用户配置顺序展示，其余收进"更多模型"
+  applyDrawModels: function(list, isFallback) {
+    var merged = getRecommendedImageModels()
+    var orderMap = {}
+    var nameMap = {}
+    for (var k = 0; k < merged.length; k++) {
+      orderMap[merged[k].key] = k
+      nameMap[merged[k].key] = merged[k].name
+    }
+    var recommendModels = []
+    var moreModels = []
+    var seenRecommend = {}
+    for (var i = 0; i < list.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(orderMap, list[i].id)) {
+        recommendModels.push({ id: list[i].id, name: nameMap[list[i].id] || list[i].name })
+        seenRecommend[list[i].id] = true
+      } else {
+        moreModels.push(list[i])
+      }
+    }
+    // 用户自定义但在线列表未返回的，追加到推荐组（用本地存的名字）
+    for (var j = 0; j < merged.length; j++) {
+      if (!seenRecommend[merged[j].key]) {
+        recommendModels.push({ id: merged[j].key, name: merged[j].name || merged[j].key })
+      }
+    }
+    // 推荐分组按合并后的顺序排序
+    recommendModels.sort(function(a, b) {
+      return orderMap[a.id] - orderMap[b.id]
+    })
+    // 默认选中：已选中的保留（若仍存在），否则优先默认模型，再否则推荐第一个
+    var defaultKey = this.data.drawModelKey
+    var stillExists = false
+    if (defaultKey) {
+      for (var n = 0; n < list.length; n++) {
+        if (list[n].id === defaultKey) { stillExists = true; break }
+      }
+      if (!stillExists && orderMap[defaultKey] !== undefined) stillExists = true
+    }
+    if (!stillExists) {
+      defaultKey = ''
+      var preferModel = (aiManager.getDefaultImageModel && aiManager.getDefaultImageModel()) || 'openai/gpt-image-2'
+      for (var m = 0; m < recommendModels.length; m++) {
+        if (recommendModels[m].id === preferModel) {
+          defaultKey = recommendModels[m].id
+          break
+        }
+      }
+      if (!defaultKey && recommendModels.length > 0) defaultKey = recommendModels[0].id
+      if (!defaultKey && list.length > 0) defaultKey = list[0].id
+    }
+    var defaultName = defaultKey
+    for (var q = 0; q < recommendModels.length; q++) {
+      if (recommendModels[q].id === defaultKey) { defaultName = recommendModels[q].name; break }
+    }
+    if (defaultName === defaultKey) {
+      for (var p = 0; p < list.length; p++) {
+        if (list[p].id === defaultKey) { defaultName = list[p].name; break }
+      }
+    }
+    this.setData({
+      drawModels: list,
+      drawRecommendModels: recommendModels,
+      drawMoreModels: moreModels,
+      drawModelsLoading: false,
+      drawModelsError: !!isFallback,
+      drawModelKey: defaultKey,
+      drawModelName: defaultName
+    })
+  },
+
+  // 从更多模型加入推荐（与对话预设的 addPresetModel 同机制）
+  addDrawRecommend: function(e) {
+    var that = this
+    var key = e.currentTarget.dataset.key
+    var name = e.currentTarget.dataset.name
+    if (!aiManager.addCustomImageModel) {
+      wx.showToast({ title: '当前版本不支持该操作', icon: 'none' })
+      return
+    }
+    aiManager.addCustomImageModel('openrouter', { key: key, name: name }).then(function() {
+      wx.showToast({ title: '已加入推荐', icon: 'success' })
+      that.setData({ drawModels: [] })
+      that.loadDrawModels()
+    }).catch(function(err) {
+      wx.showToast({ title: (err && err.message) || '添加失败', icon: 'none' })
+    })
+  },
+
+  // 从推荐中移除（默认推荐进删除标记，自定义的直接移除，可在更多中加回）
+  removeDrawRecommend: function(e) {
+    var that = this
+    var key = e.currentTarget.dataset.key
+    if (!aiManager.removeImageModel) {
+      wx.showToast({ title: '当前版本不支持该操作', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '移除推荐',
+      content: '确定从推荐列表移除该模型吗？可在“更多模型”中加回。',
+      success: function(res) {
+        if (!res.confirm) return
+        aiManager.removeImageModel('openrouter', key).then(function() {
+          // 删除的是当前选中则回退到合并推荐第一项
+          if (key === that.data.drawModelKey) {
+            var merged = getRecommendedImageModels()
+            if (merged.length > 0) {
+              that.setData({ drawModelKey: merged[0].key, drawModelName: merged[0].name })
+            } else {
+              that.setData({ drawModelKey: '', drawModelName: '' })
+            }
+          }
+          that.setData({ drawModels: [] })
+          that.loadDrawModels()
+          wx.showToast({ title: '已移除', icon: 'success' })
+        }).catch(function(err) {
+          wx.showToast({ title: (err && err.message) || '移除失败', icon: 'none' })
+        })
+      }
     })
   },
 

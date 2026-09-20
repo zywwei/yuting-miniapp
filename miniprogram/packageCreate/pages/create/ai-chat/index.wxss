@@ -2275,7 +2275,9 @@ page.dark-mode {
 }
 
 .draw-model-item {
-  padding: 12rpx 20rpx;
+  display: flex;
+  align-items: center;
+  padding: 12rpx 12rpx 12rpx 20rpx;
   background: #f8f8f8;
   border: 2rpx solid #eee;
   border-radius: 12rpx;
@@ -2290,6 +2292,33 @@ page.dark-mode {
   background: #FFF0F3;
   color: #FF6B8A;
   font-weight: bold;
+}
+
+/* 推荐项内的名称（占据剩余宽度） */
+.draw-model-item-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 推荐项移除按钮（与对话预设删除同风格） */
+.draw-model-item-del {
+  font-size: 24rpx;
+  color: #ccc;
+  padding: 8rpx 12rpx;
+  margin-left: 8rpx;
+  flex-shrink: 0;
+}
+
+/* 更多模型加入推荐按钮 */
+.draw-model-item-add {
+  font-size: 22rpx;
+  color: #FF6B8A;
+  font-weight: bold;
+  padding: 8rpx 12rpx;
+  margin-left: 8rpx;
+  flex-shrink: 0;
 }
 
 .draw-loading {

@@ -146,6 +146,129 @@ function removeSubModel(providerKey, key) {
   return saveConfig(saveData)
 }
 
+// 生图推荐模型默认值（OpenRouter Images，2026年9月同步最新列表）
+// 仅为初始推荐顺序，用户可在画画弹窗中增删，最终以合并后的用户配置为准
+var IMAGE_RECOMMENDED_MODELS = {
+  'openrouter': [
+    { key: 'openai/gpt-image-2.5-sunburst', name: 'GPT Image 2.5 Sunburst', desc: 'OpenAI最新，精细旗舰' },
+    { key: 'openai/gpt-image-2.5-flare', name: 'GPT Image 2.5 Flare', desc: 'OpenAI最新，快速版' },
+    { key: 'google/gemini-3-pro-image', name: 'Nano Banana Pro', desc: 'Google旗舰，质量最强' },
+    { key: 'bytedance-seed/seedream-5-0-pro', name: 'Seedream 5.0 Pro', desc: '即梦最新旗舰' },
+    { key: 'microsoft/mai-image-2.6', name: 'MAI Image 2.6', desc: '微软最新' },
+    { key: 'openai/gpt-image-2', name: 'GPT Image 2', desc: '经典均衡' },
+    { key: 'google/gemini-3.1-flash-image', name: 'Nano Banana 2', desc: 'Google快速' },
+    { key: 'google/gemini-2.5-flash-image', name: 'Nano Banana', desc: 'Google经典' },
+    { key: 'openai/gpt-image-1', name: 'GPT Image 1', desc: '经典，支持透明背景' },
+    { key: 'qwen/qwen-image-3-pro', name: 'Qwen Image 3 Pro', desc: '通义旗舰' },
+    { key: 'black-forest-labs/flux.2-pro', name: 'FLUX.2 Pro', desc: '质感出色' },
+    { key: 'x-ai/grok-imagine-image-2.0', name: 'Grok Imagine 2.0', desc: 'xAI出品' }
+  ]
+}
+
+// 生图默认选中模型（用户未选择时优先）
+var IMAGE_DEFAULT_MODEL = 'openai/gpt-image-2'
+
+/**
+ * 获取生图默认推荐模型（初始顺序）
+ * @param {string} providerKey - 供应商 key（目前仅 openrouter）
+ * @returns {Array} [{key, name, desc}]
+ */
+function getDefaultImageModels(providerKey) {
+  return (IMAGE_RECOMMENDED_MODELS[providerKey] || []).slice()
+}
+
+/**
+ * 获取生图默认选中模型 id
+ * @returns {string}
+ */
+function getDefaultImageModel() {
+  return IMAGE_DEFAULT_MODEL
+}
+
+/**
+ * 获取合并后的生图推荐模型列表（默认推荐 - 用户删除 + 用户添加）
+ * 与对话模型的 getMergedSubModels 同机制，存储隔离：
+ * config.models[provider].imageCustomModels / imageRemovedModels
+ * @param {string} providerKey - 供应商 key（目前仅 openrouter）
+ * @returns {Array} [{key, name, desc, custom}]
+ */
+function getMergedImageModels(providerKey) {
+  var base = getDefaultImageModels(providerKey)
+  var config = childStorage.get(CONFIG_KEY) || {}
+  var saved = (config.models && config.models[providerKey]) || {}
+  var removed = saved.imageRemovedModels || []
+  var custom = saved.imageCustomModels || []
+  var list = base
+    .filter(function(m) { return removed.indexOf(m.key) === -1 })
+    .map(function(m) { return { key: m.key, name: m.name, desc: m.desc } })
+  custom.forEach(function(c) {
+    if (!c || !c.key) return
+    var exists = false
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === c.key) { exists = true; break }
+    }
+    if (!exists) {
+      list.push({ key: c.key, name: c.name || c.key, desc: c.desc || '在线同步', custom: true })
+    }
+  })
+  return list
+}
+
+/**
+ * 添加生图推荐模型（从在线同步列表加入）
+ * @param {string} providerKey - 供应商 key（目前仅 openrouter）
+ * @param {Object} model - {key, name, desc}
+ * @returns {Promise}
+ */
+function addCustomImageModel(providerKey, model) {
+  if (!model || !model.key || typeof model.key !== 'string' || model.key.length > 128) {
+    return Promise.reject(new Error('模型标识不合法'))
+  }
+  var name = (model.name || model.key).toString().slice(0, 64)
+  var desc = (model.desc || '在线同步').toString().slice(0, 100)
+  var config = childStorage.get(CONFIG_KEY) || getDefaultConfig()
+  var saved = (config.models && config.models[providerKey]) || {}
+  var custom = (saved.imageCustomModels || []).slice()
+  var removed = saved.imageRemovedModels || []
+  var exists = false
+  for (var i = 0; i < custom.length; i++) {
+    if (custom[i].key === model.key) { exists = true; break }
+  }
+  if (!exists) {
+    custom.push({ key: model.key, name: name, desc: desc })
+  }
+  // 若之前删除过同 key 的默认推荐，移除删除标记
+  var newRemoved = removed.filter(function(k) { return k !== model.key })
+  var saveData = { models: {} }
+  saveData.models[providerKey] = { imageCustomModels: custom, imageRemovedModels: newRemoved }
+  return saveConfig(saveData)
+}
+
+/**
+ * 删除生图推荐模型（默认推荐进删除标记，自定义的直接移除）
+ * @param {string} providerKey - 供应商 key（目前仅 openrouter）
+ * @param {string} key - 模型 id
+ * @returns {Promise}
+ */
+function removeImageModel(providerKey, key) {
+  var config = childStorage.get(CONFIG_KEY) || getDefaultConfig()
+  var saved = (config.models && config.models[providerKey]) || {}
+  var custom = (saved.imageCustomModels || []).filter(function(c) { return c.key !== key })
+  var removed = (saved.imageRemovedModels || []).slice()
+  // 仅默认推荐需要删除标记
+  var base = getDefaultImageModels(providerKey)
+  var isPreset = false
+  for (var i = 0; i < base.length; i++) {
+    if (base[i].key === key) { isPreset = true; break }
+  }
+  if (isPreset && removed.indexOf(key) === -1) {
+    removed.push(key)
+  }
+  var saveData = { models: {} }
+  saveData.models[providerKey] = { imageCustomModels: custom, imageRemovedModels: removed }
+  return saveConfig(saveData)
+}
+
 // 预设模型列表 - 2026年6月最新版本
 var MODELS = {
   // 直接调用(按量付费) - 国内模型
@@ -1260,5 +1383,10 @@ module.exports = {
   getMergedSubModels: getMergedSubModels,
   addCustomSubModel: addCustomSubModel,
   removeSubModel: removeSubModel,
+  getDefaultImageModels: getDefaultImageModels,
+  getDefaultImageModel: getDefaultImageModel,
+  getMergedImageModels: getMergedImageModels,
+  addCustomImageModel: addCustomImageModel,
+  removeImageModel: removeImageModel,
   getBalance: getBalance
 }
