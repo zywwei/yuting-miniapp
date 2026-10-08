@@ -513,6 +513,52 @@ const HABIT_CONFIG = {
     }
   },
 
+  // ===== 上学 =====
+  first_arrival: {
+    name: '上学第一',
+    icon: '🏫',
+    fields: [
+      {
+        key: 'arrivalTime',
+        label: '到校时间',
+        type: 'time',
+        placeholder: '选择到校时间',
+        required: true,
+        defaultToNow: true
+      },
+      {
+        key: 'isFirst',
+        label: '是全班第一个到校吗',
+        type: 'select',
+        options: [
+          { value: 'yes', label: '是第一名！', icon: '🏆' },
+          { value: 'no', label: '不是第一', icon: '🏫' }
+        ]
+      },
+      {
+        key: 'transport',
+        label: '怎么去学校的',
+        type: 'select',
+        options: [
+          { value: 'walk', label: '步行', icon: '🚶' },
+          { value: 'bike', label: '骑车', icon: '🚲' },
+          { value: 'car', label: '坐车', icon: '🚗' },
+          { value: 'bus', label: '校车', icon: '🚌' }
+        ]
+      }
+    ],
+    summary: function(data) {
+      var parts = []
+      if (data.arrivalTime) parts.push(data.arrivalTime + ' 到校')
+      if (data.isFirst === 'yes') parts.push('全班第一 🏆')
+      if (data.transport) {
+        var transportMap = { walk: '步行', bike: '骑车', car: '坐车', bus: '校车' }
+        parts.push(transportMap[data.transport] || data.transport)
+      }
+      return parts.join('，')
+    }
+  },
+
   polite: {
     name: '礼貌用语',
     icon: '🙏',

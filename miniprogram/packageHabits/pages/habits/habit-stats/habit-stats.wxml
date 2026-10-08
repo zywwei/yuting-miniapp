@@ -36,6 +36,31 @@
     </view>
   </view>
 
+  <!-- 上学第一专属统计 -->
+  <view wx:if="{{isFirstArrival}}" class="stats-overview">
+    <view class="stat-card">
+      <view class="stat-number">🏆{{firstStats.firstCount}}</view>
+      <view class="stat-label">累计第一</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-number">{{firstStats.firstStreak}}天</view>
+      <view class="stat-label">连续第一</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-number">{{firstStats.monthFirst}}次</view>
+      <view class="stat-label">本月第一</view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-number">{{firstStats.earliest || '--'}}</view>
+      <view class="stat-label">最早到校</view>
+    </view>
+  </view>
+  <view wx:if="{{isFirstArrival && firstStats.avgArrival}}" class="day-summary">
+    <view class="summary-info">
+      <text>近30天平均到校 {{firstStats.avgArrival}}</text>
+    </view>
+  </view>
+
   <!-- 日历 -->
   <view class="calendar-section">
     <view class="calendar-header">
@@ -60,7 +85,8 @@
             bindtap="selectDate"
             data-date="{{item.date}}">
         <text class="day-num">{{item.day}}</text>
-        <view wx:if="{{item.hasRecord}}" class="day-dot"></view>
+        <view wx:if="{{item.isFirst}}" class="day-first">🏆</view>
+        <view wx:elif="{{item.hasRecord}}" class="day-dot"></view>
         <view wx:if="{{item.count > 1}}" class="day-count">{{item.count}}</view>
       </view>
     </view>

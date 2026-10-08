@@ -71,6 +71,51 @@ var getHabitExtraData = function() {
   }
 }
 
+// 获取上学第一额外数据
+var getFirstArrivalExtraData = function() {
+  var records = childStorage.get('habitRecords') || []
+  var arrivals = records.filter(function(r) { return r.type === 'first_arrival' })
+  var isFirst = function(r) { return r.formData && r.formData.isFirst === 'yes' }
+  var firstRecords = arrivals.filter(isFirst)
+
+  // 连续第一：从今天逐天倒推
+  var firstDateSet = {}
+  firstRecords.forEach(function(r) { firstDateSet[r.date] = true })
+  var firstStreak = 0
+  for (var i = 0; i < 365; i++) {
+    var d = new Date()
+    d.setDate(d.getDate() - i)
+    var ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+    if (firstDateSet[ds]) {
+      firstStreak++
+    } else {
+      break
+    }
+  }
+
+  // 是否有 7:10 前到校并第一的纪录
+  var hasEarlyRecord = firstRecords.some(function(r) {
+    var t = (r.formData && r.formData.arrivalTime) || r.time
+    return t && t < '07:10'
+  })
+
+  // 本月上学打卡天数（去重）
+  var now = new Date()
+  var monthPrefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+  var monthDays = {}
+  arrivals.forEach(function(r) {
+    if (r.date.indexOf(monthPrefix) === 0) monthDays[r.date] = true
+  })
+
+  return {
+    firstTotal: firstRecords.length,
+    firstStreak: firstStreak,
+    hasEarlyRecord: hasEarlyRecord,
+    firstMonthDays: Object.keys(monthDays).length,
+    firstCheckinStreak: util.calcBrushingStreak(arrivals)
+  }
+}
+
 // 获取故事系统数据（累计击败敌人数跨轮次计算）
 var getStoryExtraData = function() {
   var story = childStorage.get('brushingStory') || {}
@@ -197,6 +242,9 @@ var getCurrentData = function(records) {
   // 习惯额外数据
   var habitData = getHabitExtraData()
 
+  // 上学第一额外数据
+  var firstData = getFirstArrivalExtraData()
+
   // 故事额外数据
   var storyData = getStoryExtraData()
 
@@ -221,6 +269,11 @@ var getCurrentData = function(records) {
     hasEarlyBird: habitData.hasEarlyBird,
     hasNightOwl: habitData.hasNightOwl,
     weekendWarrior: habitData.weekendWarrior,
+    firstTotal: firstData.firstTotal,
+    firstStreak: firstData.firstStreak,
+    hasEarlyRecord: firstData.hasEarlyRecord,
+    firstMonthDays: firstData.firstMonthDays,
+    firstCheckinStreak: firstData.firstCheckinStreak,
     storyChapter: storyData.storyChapter,
     storyRound: storyData.storyRound,
     totalEnemiesDefeated: storyData.totalEnemiesDefeated,

@@ -147,6 +147,32 @@
     </view>
   </view>
 
+  <!-- 上学 -->
+  <view class="habit-group">
+    <view class="group-title" bindtap="toggleCollapse" data-group="school">
+      <text>🏫 上学</text>
+      <text class="collapse-icon">{{collapsed.school ? '▸' : '▾'}}</text>
+    </view>
+    <view class="habit-grid" wx:if="{{!collapsed.school}}">
+      <view
+        wx:for="{{schoolHabits}}"
+        wx:key="type"
+        class="habit-item {{item.completed ? 'completed' : ''}}"
+        bindtap="goDetail"
+        data-type="{{item.type}}"
+        data-habit-id="{{item.id}}"
+        data-name="{{item.name}}"
+        data-icon="{{item.icon}}"
+        data-color="{{item.color}}"
+      >
+        <view class="habit-icon">{{item.icon}}</view>
+        <view class="habit-name">{{item.name}}</view>
+        <view class="habit-done" wx:if="{{item.completed}}">✅</view>
+        <view class="habit-done" wx:else>{{item.done}}/{{item.target}}</view>
+      </view>
+    </view>
+  </view>
+
   <!-- 自定义习惯 -->
   <view class="habit-group" wx:if="{{otherHabits.length > 0}}">
     <view class="group-title" bindtap="toggleCollapse" data-group="other">

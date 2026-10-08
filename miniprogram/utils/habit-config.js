@@ -21,12 +21,14 @@ var DEFAULT_HABITS = [
   // 学习成长
   { type: 'reading', name: '阅读', icon: '📖', color: '#2196F3', target: 1, group: 'learn' },
   { type: 'exercise', name: '运动', icon: '🏃', color: '#FF5722', target: 1, group: 'learn' },
-  { type: 'polite', name: '礼貌用语', icon: '🙏', color: '#4CAF50', target: 3, group: 'learn' }
+  { type: 'polite', name: '礼貌用语', icon: '🙏', color: '#4CAF50', target: 3, group: 'learn' },
+  // 上学
+  { type: 'first_arrival', name: '上学第一', icon: '🏫', color: '#FF6B8A', target: 1, group: 'school' }
 ]
 
-// 首页常用习惯类型
+// 首页常用习惯类型（上学第一替换喝水，喝水仍保留在习惯页）
 var HOME_HABIT_TYPES = [
-  'brushing', 'early_up', 'early_sleep', 'drink',
+  'brushing', 'early_up', 'first_arrival', 'early_sleep',
   'wash_hands', 'eat_breakfast', 'eat_lunch', 'eat_dinner'
 ]
 

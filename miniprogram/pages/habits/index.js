@@ -12,6 +12,7 @@ Page({
     healthHabits: [],
     lifeHabits: [],
     learnHabits: [],
+    schoolHabits: [],
     otherHabits: [],
     streak: 0,
     todayDone: 0,
@@ -21,6 +22,7 @@ Page({
       health: false,
       life: false,
       learn: false,
+      school: false,
       other: false
     },
     children: [],
@@ -139,6 +141,7 @@ Page({
     var healthHabits = habitsWithStatus.filter(function(h) { return h.group === 'health' })
     var lifeHabits = habitsWithStatus.filter(function(h) { return h.group === 'life' })
     var learnHabits = habitsWithStatus.filter(function(h) { return h.group === 'learn' })
+    var schoolHabits = habitsWithStatus.filter(function(h) { return h.group === 'school' })
     var otherHabits = habitsWithStatus.filter(function(h) { return h.group === 'other' })
 
     // 计算连续打卡天数
@@ -153,6 +156,7 @@ Page({
       healthHabits: healthHabits,
       lifeHabits: lifeHabits,
       learnHabits: learnHabits,
+      schoolHabits: schoolHabits,
       otherHabits: otherHabits,
       streak: streak,
       todayDone: todayDone,

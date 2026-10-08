@@ -165,6 +165,12 @@
   background: white;
 }
 
+.day-first {
+  font-size: 20rpx;
+  line-height: 1;
+  margin-top: 2rpx;
+}
+
 .day-count {
   position: absolute;
   top: 2rpx;

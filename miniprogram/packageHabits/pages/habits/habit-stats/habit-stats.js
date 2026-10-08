@@ -26,6 +26,15 @@ Page({
     allRecords: [],
     records: [],
     daySummary: null,
+    // 上学第一专属统计
+    isFirstArrival: false,
+    firstStats: {
+      firstCount: 0,
+      firstStreak: 0,
+      monthFirst: 0,
+      earliest: '',
+      avgArrival: ''
+    },
     // 详情弹窗
     showDetail: false,
     detailRecord: null
@@ -52,7 +61,8 @@ Page({
       housework: { name: '做家务', icon: '🧹' },
       reading: { name: '阅读', icon: '📖' },
       exercise: { name: '运动', icon: '🏃' },
-      polite: { name: '礼貌用语', icon: '🙏' }
+      polite: { name: '礼貌用语', icon: '🙏' },
+      first_arrival: { name: '上学第一', icon: '🏫' }
     }
 
     var habit = defaultHabits[type] || { name: '自定义', icon: '⭐' }
@@ -105,6 +115,13 @@ Page({
     var weekRate = habitUtils.calcWeekRate(typeRecords)
     var avgScore = habitUtils.calcAvgScore(typeRecords)
 
+    // 上学第一专属统计
+    var isFirstArrival = pageType === 'first_arrival'
+    var firstStats = this.data.firstStats
+    if (isFirstArrival) {
+      firstStats = this.calcFirstStats(typeRecords)
+    }
+
     this.setData({
       stats: {
         total: total,
@@ -114,8 +131,83 @@ Page({
       },
       allRecords: formattedRecords,
       records: filteredRecords,
-      calendarDays: this.buildCalendar(typeRecords)
+      calendarDays: this.buildCalendar(typeRecords),
+      isFirstArrival: isFirstArrival,
+      firstStats: firstStats
     })
+  },
+
+  // 是否第一的判定
+  isFirstRecord: function(r) {
+    return r && r.formData && r.formData.isFirst === 'yes'
+  },
+
+  // 上学第一专属统计：累计第一、连续第一、本月第一、最早到校、平均到校
+  calcFirstStats: function(records) {
+    var self = this
+    var firstRecords = records.filter(function(r) { return self.isFirstRecord(r) })
+    var firstCount = firstRecords.length
+
+    // 连续第一：按日期倒序，逐天检查当天是否有第一记录
+    var firstStreak = 0
+    var dateSet = {}
+    firstRecords.forEach(function(r) { dateSet[r.date] = true })
+    for (var i = 0; i < 365; i++) {
+      var d = new Date()
+      d.setDate(d.getDate() - i)
+      var ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      if (dateSet[ds]) {
+        firstStreak++
+      } else {
+        break
+      }
+    }
+
+    // 本月第一
+    var now = new Date()
+    var monthPrefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')
+    var monthFirst = firstRecords.filter(function(r) { return r.date.indexOf(monthPrefix) === 0 }).length
+
+    // 到校时间统计（读 formData.arrivalTime，回落 time）
+    var toMinutes = function(t) {
+      if (!t || t.indexOf(':') < 0) return null
+      var p = t.split(':')
+      return parseInt(p[0], 10) * 60 + parseInt(p[1], 10)
+    }
+    var fmt = function(m) {
+      return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+    }
+    var minutes = []
+    records.forEach(function(r) {
+      var t = (r.formData && r.formData.arrivalTime) || r.time
+      var m = toMinutes(t)
+      if (m !== null) minutes.push(m)
+    })
+    var earliest = ''
+    var avgArrival = ''
+    if (minutes.length > 0) {
+      earliest = fmt(Math.min.apply(null, minutes))
+      // 平均取近 30 天
+      var recent = records.slice(0, 30)
+      var recentMinutes = []
+      recent.forEach(function(r) {
+        var t = (r.formData && r.formData.arrivalTime) || r.time
+        var m = toMinutes(t)
+        if (m !== null) recentMinutes.push(m)
+      })
+      if (recentMinutes.length > 0) {
+        var sum = recentMinutes.reduce(function(a, b) { return a + b }, 0)
+        avgArrival = fmt(Math.round(sum / recentMinutes.length))
+      }
+    }
+
+    return {
+      firstCount: firstCount,
+      firstStreak: firstStreak,
+      monthFirst: monthFirst,
+      earliest: earliest,
+      avgArrival: avgArrival
+    }
   },
 
   // 构建当日摘要
@@ -156,13 +248,15 @@ Page({
     for (var day = 1; day <= daysInMonth; day++) {
       var dateStr = currentYear + '-' + String(currentMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0')
       var dayRecords = records.filter(function(r) { return r.date === dateStr })
+      var dayIsFirst = dayRecords.some(function(r) { return r.formData && r.formData.isFirst === 'yes' })
       days.push({
         day: day,
         date: dateStr,
         isCurrentMonth: true,
         isToday: dateStr === today,
         hasRecord: dayRecords.length > 0,
-        count: dayRecords.length
+        count: dayRecords.length,
+        isFirst: dayIsFirst
       })
     }
 

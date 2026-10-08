@@ -122,6 +122,15 @@ const HABIT_STYLES = {
     checkinText: '说礼貌用语！',
     successText: '真是个有礼貌的好孩子！',
     tipText: '请、谢谢、对不起'
+  },
+  // 上学
+  first_arrival: {
+    theme: 'school',
+    bgGradient: 'linear-gradient(135deg, #FF6B8A, #FFB74D)',
+    icon: '🏫',
+    checkinText: '到校啦！',
+    successText: '到校打卡成功！今天也要加油哦~',
+    tipText: '早到校，争第一'
   }
 }
 
@@ -310,7 +319,8 @@ Page({
       housework: { type: 'housework', name: '做家务', icon: '🧹', color: '#795548', target: 1, group: 'life' },
       reading: { type: 'reading', name: '阅读', icon: '📖', color: '#2196F3', target: 1, group: 'learn' },
       exercise: { type: 'exercise', name: '运动', icon: '🏃', color: '#FF5722', target: 1, group: 'learn' },
-      polite: { type: 'polite', name: '礼貌用语', icon: '🙏', color: '#4CAF50', target: 3, group: 'learn' }
+      polite: { type: 'polite', name: '礼貌用语', icon: '🙏', color: '#4CAF50', target: 3, group: 'learn' },
+      first_arrival: { type: 'first_arrival', name: '上学第一', icon: '🏫', color: '#FF6B8A', target: 1, group: 'school' }
     }
 
     var habit = defaultHabits[type]
@@ -580,6 +590,19 @@ Page({
         showCancel: false
       })
       return
+    }
+
+    // 上学第一：只允许 6:30-9:00 打卡
+    if (type === 'first_arrival') {
+      var nowMinutes = now.getHours() * 60 + now.getMinutes()
+      if (nowMinutes < 390 || nowMinutes >= 540) {
+        wx.showModal({
+          title: '提示',
+          content: '上学打卡时间是早上6:30-9:00哦~',
+          showCancel: false
+        })
+        return
+      }
     }
 
     // 生成特色摘要
