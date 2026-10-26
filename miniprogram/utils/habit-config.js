@@ -27,9 +27,9 @@ var DEFAULT_HABITS = [
 ]
 
 // 首页常用习惯类型（上学第一替换喝水，喝水仍保留在习惯页）
+// 洗手与三餐（吃饭）不在首页展示，仍可在习惯页打卡
 var HOME_HABIT_TYPES = [
-  'brushing', 'early_up', 'first_arrival', 'early_sleep',
-  'wash_hands', 'eat_breakfast', 'eat_lunch', 'eat_dinner'
+  'brushing', 'early_up', 'first_arrival', 'early_sleep'
 ]
 
 /**
