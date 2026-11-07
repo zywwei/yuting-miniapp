@@ -68,3 +68,14 @@ dsh.config.yml
 ### 设计稿与工具配置 ###
 design/
 project.config.json
+
+### AI 工作记忆（memory/ 纳入版本管理，运行时临时件忽略） ###
+.workbuddy/*.pid
+.workbuddy/*.log
+.workbuddy/cache/
+.workbuddy/sessions/
+.workbuddy-ai/*.pid
+.workbuddy-ai/*.log
+.workbuddy-ai/cache/
+.workbuddy-ai/sessions/
+.workbuddy-ai/settings.local.json
