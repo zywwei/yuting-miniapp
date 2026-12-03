@@ -439,14 +439,25 @@
   text-align: center;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
   transition: all 0.2s;
+  /* 纵向居中，避免等高卡片内容整体贴顶 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .quick-item:active {
   transform: scale(0.95);
 }
 
+/* 图标容器固定 64rpx：image 与 emoji 两种图标统一行盒高度，保证下方文字同基线 */
 .quick-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64rpx;
   font-size: 48rpx;
+  line-height: 1;
   margin-bottom: 12rpx;
 }
 
@@ -458,6 +469,7 @@
 
 .quick-text {
   font-size: 24rpx;
+  line-height: 1.4;
   color: #666;
 }
 
